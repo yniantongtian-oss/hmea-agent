@@ -102,3 +102,19 @@ def test_validate_accepts_custom_structural_policy():
 def test_validate_rejects_invalid_policy(candidate):
     with pytest.raises(ValueError):
         validate_modulator(candidate)
+
+
+@pytest.mark.parametrize("bounds", ["12", (True, 2), (1, np.bool_(True)), (1, 10**500), {}])
+def test_malformed_bounds_are_reported(bounds):
+    policy = NoModulation()
+    policy.bounds = bounds
+    assert not check_bounded(policy)
+    with pytest.raises(ValueError, match="bounds"):
+        validate_modulator(policy)
+
+
+def test_numpy_boolean_is_not_a_lag():
+    policy = NoModulation()
+    policy.lag = np.bool_(True)
+    with pytest.raises(ValueError, match="lag"):
+        validate_modulator(policy)

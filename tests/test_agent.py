@@ -144,3 +144,21 @@ def test_train_rejects_non_finite_shaping():
     env = ChainMDP(n_states=3, sigma_r=0.0, shaping=bad_shaping)
     with pytest.raises(ValueError, match="shaping must return finite"):
         QAgent(env, NoModulation(), seed=1).train(n_steps=5, n_seeds=2, log_every=5)
+
+
+@pytest.mark.parametrize("step_size", [1, -1])
+def test_policy_view_matches_independent_buffer(step_size):
+    class ViewPolicy(NoModulation):
+        def __init__(self, copy):
+            self.copy = copy
+
+        def multiplier(self, td_error, step):
+            view = td_error[::step_size]
+            return view.copy() if self.copy else view
+
+    def run(copy):
+        env = ChainMDP(n_states=3, gamma=0.0, sigma_r=0.1, shaping=lambda s, t: 1.0)
+        agent = QAgent(env, ViewPolicy(copy), alpha=0.5, seed=11)
+        return agent.train(n_steps=2, n_seeds=5, log_every=1)["q_values"]
+
+    np.testing.assert_array_equal(run(False), run(True))
