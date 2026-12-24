@@ -192,12 +192,12 @@ class QAgent:
             td_error += rewards
             td_error -= old_values
             raw_multiplier = multiplier(td_error, step)
-            aliased = raw_multiplier is td_error
             try:
                 multiplier_values = np.asarray(raw_multiplier, dtype=np.float64)
             except (TypeError, ValueError) as exc:
                 raise ValueError("multiplier must return one finite value per seed") from exc
-            if aliased:
+            # A policy may return a slice or a reversed view of the error buffer.
+            if np.may_share_memory(multiplier_values, td_error):
                 multiplier_values = multiplier_values.copy()
             if multiplier_values.shape != (n_seeds,) or not np.isfinite(multiplier_values).all():
                 raise ValueError("multiplier must return one finite value per seed")

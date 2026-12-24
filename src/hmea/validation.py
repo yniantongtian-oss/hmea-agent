@@ -22,10 +22,12 @@ def check_bounded(modulator: object) -> bool:
     """Return whether declared multiplier bounds are positive and finite."""
     try:
         bounds = modulator.bounds
-        if len(bounds) != 2:
+        if isinstance(bounds, (str, bytes)) or len(bounds) != 2:
+            return False
+        if any(isinstance(value, (bool, np.bool_)) for value in bounds):
             return False
         lower, upper = float(bounds[0]), float(bounds[1])
-    except (AttributeError, TypeError, ValueError):
+    except (AttributeError, TypeError, ValueError, KeyError, OverflowError):
         return False
     return bool(np.isfinite(lower) and np.isfinite(upper) and 0.0 < lower <= upper)
 
@@ -39,7 +41,7 @@ def audit(modulator: object) -> ModulatorAudit:
     """Describe a modulator's declared structure without making performance claims."""
     raw_lag = getattr(modulator, "lag", None)
     try:
-        lag = operator.index(raw_lag) if not isinstance(raw_lag, bool) else -1
+        lag = operator.index(raw_lag) if not isinstance(raw_lag, (bool, np.bool_)) else -1
     except TypeError:
         lag = -1
     raw_current = getattr(modulator, "uses_current_td_error", None)
